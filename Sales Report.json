@@ -1,0 +1,252 @@
+{
+  "name": "Sales Report",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://66pqxy-de.myshopify.com/admin/oauth/access_token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "YOUR_SHOPIFY_CLIENT_ID"
+            },
+            {
+              "name": "client_secret",
+              "value": "YOUR_SHOPIFY_CLIENT_SECRET"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        96,
+        32
+      ],
+      "id": "03a7d79f-cb22-495e-b692-3937853a0723",
+      "name": "Get Admin Token"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://66pqxy-de.myshopify.com/admin/api/2025-10/graphql.json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Shopify-Access-Token",
+              "value": "={{ $('Get Admin Token').item.json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"query($q: String!) { orders(first: 50, reverse: true, query: $q) { edges { node { name createdAt displayFinancialStatus displayFulfillmentStatus totalPriceSet { shopMoney { amount currencyCode } } lineItems(first: 20) { edges { node { title quantity } } } } } } }\",\n  \"variables\": {\n    \"q\": \"{{ $node['Build Shopify query (code)'].json['q'] }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        336,
+        48
+      ],
+      "id": "472e5c01-9bac-457c-9909-eafaf139ca87",
+      "name": "Shopify GraphQL - Orders"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an e-commerce operations analyst. Write concise, actionable daily reports."
+            },
+            {
+              "content": "=Write a Shopify sales report for ForeverFurEver.\n\nData (UTC date range):\n- Start date: {{$node[\"Compute Sales Summary\"].json.start_date}}\n- End date: {{$node[\"Compute Sales Summary\"].json.end_date}}\n- Currency: {{$node[\"Compute Sales Summary\"].json.currency}}\n\nKey totals:\n- Paid orders: {{$node[\"Compute Sales Summary\"].json.totals.paid_orders}}\n- Paid revenue: {{$node[\"Compute Sales Summary\"].json.totals.paid_revenue}} {{$node[\"Compute Sales Summary\"].json.currency}}\n- All orders: {{$node[\"Compute Sales Summary\"].json.totals.all_orders}}\n- All revenue: {{$node[\"Compute Sales Summary\"].json.totals.all_revenue}} {{$node[\"Compute Sales Summary\"].json.currency}}\n\nSample orders (up to 20):\n{{ JSON.stringify($node[\"Compute Sales Summary\"].json.sample, null, 2) }}\n\nOutput format (Markdown):\n1) Summary (2-3 lines)\n2) Key numbers (bullet list)\n3) Notable orders (bullet list, if any)\n4) Next actions (3 bullets)\n\nRules:\n- Treat \"Paid orders/revenue\" as the primary sales numbers.\n- In \"Notable orders\", list orders from the sample and include: name, createdAt, amount, financialStatus, fulfillmentStatus.\n- If there are no sample orders, say \"No orders found in this period.\"\n\nIf the date range spans more than 1 day, label the report as \"Sales report (range)\".\nIf it is exactly 1 day, label it as \"Daily sales report\".\nIn the Summary line, always start with: \"Period: <start_date> ~ <end_date> (UTC)\".\n\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        656,
+        48
+      ],
+      "id": "75be4286-8774-48d7-8ec7-54ae9bb8a610",
+      "name": "Sales Report",
+      "credentials": {
+        "openAiApi": {
+          "id": "xGBUjoVIfmb4vLnN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "date"
+            },
+            {
+              "name": "start_date"
+            },
+            {
+              "name": "end_date"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -288,
+        0
+      ],
+      "id": "8e653218-c2c7-490f-b1dc-481fcfbd6378",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json || {};\n\nfunction toYMD(d) {\n  // 输出 YYYY-MM-DD（按服务器本地时间）\n  const y = d.getFullYear();\n  const m = String(d.getMonth() + 1).padStart(2, \"0\");\n  const day = String(d.getDate()).padStart(2, \"0\");\n  return `${y}-${m}-${day}`;\n}\n\nfunction parseDay(raw) {\n  if (raw == null) return null;\n  const s = String(raw).trim().toLowerCase();\n  if (!s) return null;\n\n  if (s === \"today\") return toYMD(new Date());\n  if (s === \"yesterday\") {\n    const d = new Date();\n    d.setDate(d.getDate() - 1);\n    return toYMD(d);\n  }\n\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return s;\n  if (/^\\d{4}\\/\\d{2}\\/\\d{2}$/.test(s)) return s.replaceAll(\"/\", \"-\");\n\n  return null;\n}\n\nfunction addDays(ymd, n) {\n  const [y, m, d] = ymd.split(\"-\").map(Number);\n  const dt = new Date(y, m - 1, d);\n  dt.setDate(dt.getDate() + n);\n  return toYMD(dt);\n}\n\n// 支持：date（单天）或 start_date+end_date（区间）\nconst rawStart = input.start_date ?? input.date ?? \"today\";\nconst rawEnd = input.end_date ?? input.date ?? rawStart;\n\nconst start_date = parseDay(rawStart);\nconst end_date = parseDay(rawEnd);\n\nif (!start_date || !end_date) {\n  throw new Error(\n    `Invalid date input. Supported: today, yesterday, YYYY-MM-DD, YYYY/MM/DD. Got date=\"${input.date}\" start_date=\"${input.start_date}\" end_date=\"${input.end_date}\".`\n  );\n}\n\nif (start_date > end_date) {\n  throw new Error(`start_date must be <= end_date. Got ${start_date} > ${end_date}`);\n}\n\n// ✅ 关键：end_exclusive 永远是 end_date + 1 天\nconst end_exclusive = addDays(end_date, 1);\n\nreturn [{ json: { start_date, end_date, end_exclusive } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "1bcd145c-b243-4e88-a360-e0d710e141af",
+      "name": "Normalize Input"
+    },
+    {
+      "parameters": {
+        "jsCode": "const edges = $node[\"Shopify GraphQL - Orders\"].json?.data?.orders?.edges ?? [];\nconst orders = edges.map(e => e.node);\n\n// 你 Normalize Input 应该已经产出了这些字段（没有也不影响汇总）\nconst start_date = $node[\"Normalize Input\"].json?.start_date ?? null;\nconst end_date = $node[\"Normalize Input\"].json?.end_date ?? null;\n\nlet paid_orders = 0;\nlet paid_revenue = 0;\nlet currency = \"USD\";\n\nlet all_orders = 0;\nlet all_revenue = 0;\n\nfor (const o of orders) {\n  all_orders += 1;\n\n  const money = o.totalPriceSet?.shopMoney;\n  const amount = money?.amount != null ? Number(money.amount) : 0;\n  const code = money?.currencyCode || currency;\n\n  currency = code;\n  all_revenue += amount;\n\n  // ✅ 默认只统计已支付（符合“sales”的直觉）\n  if (o.displayFinancialStatus === \"PAID\") {\n    paid_orders += 1;\n    paid_revenue += amount;\n  }\n}\n\nreturn [{\n  json: {\n    start_date,\n    end_date,\n    currency,\n    totals: {\n      all_orders,\n      all_revenue: Number(all_revenue.toFixed(2)),\n      paid_orders,\n      paid_revenue: Number(paid_revenue.toFixed(2)),\n    },\n    sample: orders.slice(0, 20).map(o => ({\n      name: o.name,\n      createdAt: o.createdAt,\n      financialStatus: o.displayFinancialStatus,\n      fulfillmentStatus: o.displayFulfillmentStatus,\n      amount: o.totalPriceSet?.shopMoney?.amount,\n      currencyCode: o.totalPriceSet?.shopMoney?.currencyCode,\n    }))\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        48
+      ],
+      "id": "0408158a-99e8-40d9-9661-52ea98909e5f",
+      "name": "Compute Sales Summary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const n = $node[\"Normalize Input\"].json;\n\nconst start = n.start_date;\nconst endEx = n.end_exclusive;\n\n// ✅ Shopify Orders search：用纯日期 + end-exclusive，避免 :00:00Z 被错误解析\nconst q = `created_at:>=${start} created_at:<${endEx}`;\n\nreturn [{\n  json: {\n    q,\n    start_date: start,\n    end_exclusive: endEx\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -176
+      ],
+      "id": "d8892e6a-ee6d-40d0-b3ec-c6e23359f2ce",
+      "name": "Build Shopify query (code)"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get Admin Token": {
+      "main": [
+        [
+          {
+            "node": "Build Shopify query (code)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify GraphQL - Orders": {
+      "main": [
+        [
+          {
+            "node": "Compute Sales Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Report": {
+      "main": [
+        []
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Get Admin Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Sales Summary": {
+      "main": [
+        [
+          {
+            "node": "Sales Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Shopify query (code)": {
+      "main": [
+        [
+          {
+            "node": "Shopify GraphQL - Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "1ddceb3d-ac63-4f44-a579-d89b4f26c673",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae8b3cb1ad9befd8c79a3b76976eb90469ba75dd87bd36406c38172a0158e0d0"
+  },
+  "id": "DXMDhrRrl0SiZwO8usVSB",
+  "tags": []
+}

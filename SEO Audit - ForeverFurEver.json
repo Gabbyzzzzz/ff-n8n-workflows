@@ -1,0 +1,345 @@
+{
+  "name": "SEO Audit - ForeverFurEver",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "url"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0d2eecf1-4121-4f1b-8b40-9e2b776d61af",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "url": "={{$node[\"Normalize Input\"].json.url}}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "8d0066df-1463-4ce2-80b8-4672e5283486",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an SEO and website audit assistant.\n\nAnalyze the following HTML and provide:\n- Key SEO issues\n- Performance opportunities\n- Accessibility issues\n- A concise checklist of fixes\n\nURL:\n{{$node[\"HTTP Request\"].json.url || $json.url}}\n\nHTML:\n{{$node[\"HTTP Request\"].json.data}}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        0
+      ],
+      "id": "00c9207a-9239-4f65-b07c-6a7c99bb03fb",
+      "name": "SEO Technical Audit",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XLCXZaNRlRZOeyKg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an SEO content strategist.\nAnalyze the page content from the HTML. Do not browse.\nReturn Markdown with:\n- Page intent summary\n- Keyword opportunities\n- Content gaps\n- Suggested edits (bullets)\n- Title/meta suggestions\n\nURL:\n{{$node[\"HTTP Request\"].json.url || $json.url}}\n\nHTML:\n{{$node[\"HTTP Request\"].json.data}}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        192
+      ],
+      "id": "70380413-349e-43b8-91f5-75c85d080dbf",
+      "name": "SEO Content Audit",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XLCXZaNRlRZOeyKg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        976,
+        112
+      ],
+      "id": "4f010516-bf10-4a1c-9d4d-98e405bb7b81",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e906f5b3-6ad6-497e-bade-1a67f017cafa",
+              "name": "technical",
+              "value": "={{$node[\"SEO Technical Audit\"].json.content.parts[0].text}}",
+              "type": "string"
+            },
+            {
+              "id": "507cda21-1a33-41e4-b990-82fb8be43788",
+              "name": "content",
+              "value": "={{$node[\"SEO Content Audit\"].json.content.parts[0].text}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        112
+      ],
+      "id": "2d2fc1fe-59ce-48f8-ba4d-5931db2ab34b",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a report editor.\n\nCombine the two audits into ONE Markdown report with this structure:\n## Technical Audit\n{{$json.technical}}\n\n## Content Audit\n{{$json.content}}\n\n1) Executive Summary (5 bullets)\n2) P0 fixes (must-do in 24h)\n3) P1 fixes (next 7 days)\n4) P2 improvements (later)\n5) 7-day action plan table (Day, Task, Owner, Expected impact, Effort)\n\n\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1392,
+        112
+      ],
+      "id": "fc6e126e-ef92-4be3-b035-2b7ba749fa9d",
+      "name": "SEO Final Report",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XLCXZaNRlRZOeyKg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b66c8570-7a3a-4ca3-ad11-ab7e3a337b49",
+              "name": "url",
+              "value": "={{$json.url || \"https://foreverfurever.org/\"}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "4ff8518c-321a-45e8-a932-12dabc2f00a8",
+      "name": "Normalize Input"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "81695b20-5c2d-4347-a809-bb7d92af9672",
+              "name": "final_text",
+              "value": "={{$node[\"SEO Final Report\"].json.output[0].content[0].text}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1744,
+        112
+      ],
+      "id": "7f4da58f-2c97-4f6e-8f21-b1bf4fb102b2",
+      "name": "final_text"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "SEO Technical Audit",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SEO Content Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEO Technical Audit": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEO Content Audit": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "SEO Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEO Final Report": {
+      "main": [
+        [
+          {
+            "node": "final_text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "84e9342a-5737-446a-925f-eff352451c9c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae8b3cb1ad9befd8c79a3b76976eb90469ba75dd87bd36406c38172a0158e0d0"
+  },
+  "id": "lsxr5bRgu_ieBpmeBW6Wp",
+  "tags": []
+}

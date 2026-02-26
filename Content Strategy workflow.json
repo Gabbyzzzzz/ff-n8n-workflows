@@ -1,0 +1,126 @@
+{
+  "name": "Content Strategy workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "keyword"
+            },
+            {
+              "name": "serp_insights"
+            },
+            {
+              "name": "seo_audit"
+            },
+            {
+              "name": "social_content"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4d91b137-92a4-4809-ac09-a1d72ce91651",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a growth strategist for an ecommerce brand called ForeverFurEver.\nYour goal is to turn SEO insights and social content into a clear content growth plan.\nBe practical and actionable.\nKeyword:\n{{ $json.keyword }}\n\nSERP Insights:\n{{ $json.serp_insights }}\n\nSEO Audit:\n{{ $json.seo_audit }}\n\nSocial Content Drafts:\n{{ $json.social_content }}\n\nCreate a content growth strategy that includes:\n\n1) Primary SEO keyword focus\n2) Secondary & long-tail keywords\n3) Recommended page structure (H1-H3)\n4) Content angles that will outperform competitors\n5) Social media content themes to reinforce SEO\n\nOutput in clear bullet points and short sections.\n\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e2708682-1de0-41fe-a855-cf9f40283777",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XLCXZaNRlRZOeyKg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a433ef07-e49d-4318-821d-f3ea1cb26f75",
+              "name": "final_text",
+              "value": "={{ $node[\"Message a model\"].json.text ?? JSON.stringify($node[\"Message a model\"].json) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        0
+      ],
+      "id": "588a3d80-5d82-459d-ae5b-f5c1db0b6276",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "8bb26396-4577-4608-95b7-4ba926312926",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae8b3cb1ad9befd8c79a3b76976eb90469ba75dd87bd36406c38172a0158e0d0"
+  },
+  "id": "MCS4fLupc6odFjok87WDA",
+  "tags": []
+}

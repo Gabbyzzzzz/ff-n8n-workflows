@@ -1,0 +1,212 @@
+{
+  "name": "inventory report",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://66pqxy-de.myshopify.com/admin/oauth/access_token",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "YOUR_SHOPIFY_CLIENT_ID"
+            },
+            {
+              "name": "client_secret",
+              "value": "YOUR_SHOPIFY_CLIENT_SECRET"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "bacaa1e8-a383-4599-8e1c-334ddf796e9b",
+      "name": "Get Admin Token"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://66pqxy-de.myshopify.com/admin/api/2025-10/graphql.json",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Shopify-Access-Token",
+              "value": "={{$json[\"access_token\"]}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"query\": \"query { products(first: 50) { edges { node { id title handle status totalInventory } } } }\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        416,
+        -64
+      ],
+      "id": "69319f65-cd34-437f-98b5-97855fc653aa",
+      "name": "Shopify GraphQL - Products"
+    },
+    {
+      "parameters": {
+        "jsCode": "const threshold = 5;\n\nconst edges = $node[\"Shopify GraphQL - Products\"].json?.data?.products?.edges ?? [];\n\nconst low = edges\n  .map(e => e.node)\n  .filter(p => typeof p.totalInventory === \"number\" && p.totalInventory <= threshold)\n  .map(p => ({\n    title: p.title,\n    handle: p.handle,\n    status: p.status,\n    totalInventory: p.totalInventory\n  }))\n  .sort((a, b) => a.totalInventory - b.totalInventory);\n\nreturn [{\n  json: {\n    threshold,\n    lowCount: low.length,\n    lowProducts: low.slice(0, 20) // 防止太长\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        -48
+      ],
+      "id": "3dc31660-c423-42f2-a152-82919fbd3def",
+      "name": "Low Inventory Check"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are an e-commerce ops assistant.\n\nLow inventory threshold: {{$json.threshold}}\nLow inventory products count: {{$json.lowCount}}\nProducts:\n{{JSON.stringify($json.lowProducts, null, 2)}}\n\nWrite:\n1) Low inventory list (bullets)\n2) Which SKUs to restock first (top 3) + why\n3) Suggested action plan (3 bullets)\n\nKeep it concise.\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        832,
+        -48
+      ],
+      "id": "c8060f32-198f-4968-b16e-770f3adcb927",
+      "name": "Inventory Report",
+      "credentials": {
+        "openAiApi": {
+          "id": "xGBUjoVIfmb4vLnN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        0
+      ],
+      "id": "95726f5e-17bc-4529-89cd-00894f6e10a3",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const first = $input.first();\nreturn [{\n  json: {\n    // 统一成你后续要用的结构\n    ...first.json,\n    __inputCount: $input.all().length,\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        0
+      ],
+      "id": "69ea7aba-6d13-4aec-9901-7b4952019619",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get Admin Token": {
+      "main": [
+        [
+          {
+            "node": "Shopify GraphQL - Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify GraphQL - Products": {
+      "main": [
+        [
+          {
+            "node": "Low Inventory Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Low Inventory Check": {
+      "main": [
+        [
+          {
+            "node": "Inventory Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inventory Report": {
+      "main": [
+        []
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get Admin Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "9a9ccea1-e996-4a41-be79-379d1fc4d148",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae8b3cb1ad9befd8c79a3b76976eb90469ba75dd87bd36406c38172a0158e0d0"
+  },
+  "id": "ZzUXxRMqoYIDZNm7",
+  "tags": []
+}

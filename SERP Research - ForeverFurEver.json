@@ -1,0 +1,235 @@
+{
+  "name": "SERP Research - ForeverFurEver",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "keyword"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a84dd7b2-ef3e-4a72-bcd0-49714f033422",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://google.serper.dev/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "YOUR_SERPER_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.Keyword }}"
+            },
+            {
+              "name": "num",
+              "value": "10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        400,
+        0
+      ],
+      "id": "4f701d04-cf58-481e-8edd-fe0ec9e91316",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an SEO strategist. Use ONLY the provided SERP core data. Return a practical, structured output. Keep it concise but actionable.\n\nSERP core data (JSON):\n{{ JSON.stringify($node[\"Extract SERP Core\"].json.core) }}\n\nTask:\n1) Identify top competitor domains and patterns.\n2) Extract title/meta angle formulas from top 10 results.\n3) Propose 10 long-tail keywords (based on PAA + related searches).\n4) Recommend a content outline for ForeverFurEver to rank.\n5) Provide a prioritized action checklist (quick wins vs longer-term).\n\nOutput format (STRICT JSON):\n{\n  \"keyword\": \"...\",\n  \"competitors\": [{\"domain\":\"\", \"example_url\":\"\", \"angle\":\"\", \"notes\":\"\"}],\n  \"title_formulas\": [\"...\"],\n  \"long_tail_keywords\": [\"...\"],\n  \"content_outline\": [\"H1 ...\", \"H2 ...\", \"H2 ...\"],\n  \"actions\": {\n    \"quick_wins\": [\"...\"],\n    \"mid_term\": [\"...\"]\n  }\n}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        784,
+        0
+      ],
+      "id": "5c64f57e-99ce-4220-b14a-5f1915dbba05",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XLCXZaNRlRZOeyKg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce5eafb2-1da1-4a6e-a040-24a466b5cc7f",
+              "name": "Keyword",
+              "value": "={{ $json.keyword }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "92b3f081-9ca9-41c4-93ae-62c9f5a4d743",
+      "name": "Input - Keyword"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract SERP Core (keeps input small + structured for the LLM)\n\nconst data = $node[\"HTTP Request\"].json;\n\n// Keyword from your input node name (adjust if your node name differs)\nconst keyword = $node[\"Input - Keyword\"]?.json?.keyword\n  ?? $node[\"Input - Keyword\"]?.json?.text\n  ?? $json.keyword\n  ?? \"\";\n\nfunction pick(obj, keys) {\n  const out = {};\n  for (const k of keys) if (obj && obj[k] !== undefined) out[k] = obj[k];\n  return out;\n}\n\n// Serper usually returns: organic[], peopleAlsoAsk[], relatedSearches[], knowledgeGraph?\nconst organic = (data.organic ?? []).slice(0, 10).map((r, idx) => ({\n  rank: idx + 1,\n  title: r.title,\n  link: r.link,\n  snippet: r.snippet,\n  // sometimes: sitelinks, date, position, etc.\n}));\n\nconst paa = (data.peopleAlsoAsk ?? []).slice(0, 8).map(q => pick(q, [\"question\", \"snippet\", \"title\", \"link\"]));\nconst related = (data.relatedSearches ?? []).slice(0, 10).map(x => x.query ?? x);\nconst kg = data.knowledgeGraph ? pick(data.knowledgeGraph, [\"title\", \"type\", \"description\", \"website\"]) : null;\n\nconst core = {\n  keyword,\n  location: data.searchParameters?.location ?? null,\n  language: data.searchParameters?.gl ?? data.searchParameters?.hl ?? null,\n  organic,\n  peopleAlsoAsk: paa,\n  relatedSearches: related,\n  knowledgeGraph: kg,\n};\n\nreturn [{ json: { core } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        0
+      ],
+      "id": "58a9e17d-9213-4645-a81c-5230caefbb47",
+      "name": "Extract SERP Core"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e84fcfba-ad5e-4cb0-b1c3-25c10a9401cc",
+              "name": "final_text",
+              "value": "={{ $node[\"Message a model\"].json.text ?? JSON.stringify($node[\"Message a model\"].json) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "39bcec76-3f9f-4bde-9cac-2e8cfa40ba95",
+      "name": "final_text"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "keyword": "pet urn"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Input - Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Extract SERP Core",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input - Keyword": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract SERP Core": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "final_text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "8b443f32-ee70-48e4-ab22-099542c5df00",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae8b3cb1ad9befd8c79a3b76976eb90469ba75dd87bd36406c38172a0158e0d0"
+  },
+  "id": "_61-nM71Zyr_bN9O_4z1k",
+  "tags": []
+}

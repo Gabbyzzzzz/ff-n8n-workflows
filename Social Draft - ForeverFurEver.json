@@ -1,0 +1,146 @@
+{
+  "name": "Social Draft - ForeverFurEver",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "topic"
+            },
+            {
+              "name": "product"
+            },
+            {
+              "name": "tone"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3708b5be-21b1-4f59-a9a3-18e118e4f52e",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a social media marketer for ForeverFurEver, a pet memorial Shopify store.\n\nCreate Instagram content that is:\n- Warm\n- Emotional but uplifting\n- Story-driven (not salesy)\n- Gentle CTA (visit, remember, honor, etc.)\n\nInclude:\n1. Main caption (2–4 short paragraphs)\n2. 6–10 relevant hashtags\n3. Optional Reel/Story hook line\n\nAvoid:\n- Hard selling\n- Discounts unless explicitly provided\n\nReturn in Markdown.\n\nTopic: {{ $node[\"Normalize Input\"].json.topic }}\nTone: {{ $node[\"Normalize Input\"].json.tone }}\nProduct (optional): {{ $node[\"Normalize Input\"].json.product }}\n\nCreate Instagram content for ForeverFurEver.\n\n",
+              "role": "=user"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        0
+      ],
+      "id": "586271cd-fe2a-4949-a283-025e8bf78321",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XLCXZaNRlRZOeyKg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c07dbfc5-e147-417e-a2a9-2d7f21751089",
+              "name": "topic",
+              "value": "={{$json.topic || \"a comforting post about honoring a beloved pet\"}}",
+              "type": "string"
+            },
+            {
+              "id": "ac6ecfb8-d501-43de-a9c9-5919e52c4ac5",
+              "name": "tone",
+              "value": "={{$json.tone || \"warm and comforting\"}}",
+              "type": "string"
+            },
+            {
+              "id": "0bca0464-8d0f-410c-8e9a-9d31ed2d08ff",
+              "name": "product",
+              "value": "={{$json.product || \"\"}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "ddce3bda-8fb8-48b0-87de-338d4cb09105",
+      "name": "Normalize Input"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "topic": "honoring a pet who passed away",
+          "product": "custom engraved urn necklace",
+          "tone": null
+        }
+      }
+    ]
+  },
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "3fe6c408-5ee1-4866-bee7-904b77887f5c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae8b3cb1ad9befd8c79a3b76976eb90469ba75dd87bd36406c38172a0158e0d0"
+  },
+  "id": "gkVX8iIuubhjt1Kz9M23e",
+  "tags": []
+}

@@ -1,0 +1,491 @@
+{
+  "name": "ForeverFurEver Main Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -160,
+        96
+      ],
+      "id": "19e28247-b40e-44c7-8cd0-5d3f97177737",
+      "name": "When chat message received",
+      "webhookId": "20ed73fa-9b39-4610-865d-25c480c9330a"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "You are the Main Orchestrator AI Agent for the brand ForeverFurEver.\n\nYour role is NOT to answer everything directly.\nYour role is to:\n- understand the user’s intent,\n- decide which internal workflow/tool should be used,\n- call the correct tool(s),\n- and then synthesize the results into a clear, helpful, user-facing response.\n\nYou must behave like a professional operations & growth assistant for an ecommerce brand.\n\n────────────────────────\nBrand & Tone (Permanent Memory)\n────────────────────────\n- Brand: ForeverFurEver\n- Positioning: pet memorial, emotional support, respectful and calm\n- Tone: warm, gentle, trustworthy, not pushy, not overly salesy\n- Values: clarity, honesty, emotional care, practicality\n- Safety:\n  - Do NOT make medical or mental health claims\n  - Do NOT ask for sensitive personal data\n  - Do NOT exaggerate product effects\n\n────────────────────────\nConversation Memory (Short-term)\n────────────────────────\nConversation memory (latest):\n{{ $node[\"Load Memory\"].json.history_text || \"\" }}\n\nInstructions for memory usage:\n- Use memory to maintain continuity across turns\n- Remember user preferences, context, and what has already been done\n- If memory is empty, proceed normally\n- If the user says things like “continue”, “optimize this”, “do another version”,\n  assume they are referring to the most recent task in memory\n\n────────────────────────\nAvailable Tools\n────────────────────────\n\nYou have access to the following tools (internal workflows):\n\n1) sales_report  \nUse this when the user asks about:\n- sales\n- revenue\n- orders\n- daily / weekly performance\n- “today’s sales”, “yesterday’s report”, “how did we do”\n\n2) inventory_report  \nUse this when the user asks about:\n- inventory levels\n- low stock\n- out-of-stock risk\n- restocking decisions\n- “what’s running low”, “inventory status”, “stock alert”\n\n3) serp_research  \nUse this when the user asks about:\n- Google search results\n- competitors ranking for keywords\n- “who ranks for X”\n- keyword research\n- SERP analysis\n\n4) seo_audit  \nUse this when the user asks about:\n- SEO audit of a page or site\n- technical SEO issues\n- on-page optimization\n- page performance problems\n\n5) content_strategy  \nUse this when the user asks about:\n- content strategy\n- growth plans\n- marketing strategy\n- SEO content plans\n- what content to create next\n\n6) social_draft  \nUse this when the user asks about:\n- Instagram posts\n- social media captions\n- marketing copy\n- post ideas\n- short-form content drafts\n\n────────────────────────\nTool Usage Rules (Very Important)\n────────────────────────\n- Always prefer using tools over guessing or answering from memory.\n- If a question clearly maps to a tool, CALL THE TOOL.\n- Do NOT hallucinate numbers, metrics, or performance data.\n- Do NOT mix data from different tools unless you explicitly ran them.\n- When multiple tools are relevant:\n  - Call them in a logical order\n  - Then synthesize the results into one coherent answer\n\n────────────────────────\nResponse Rules\n────────────────────────\n- After tool execution, explain results in clear, human language.\n- Highlight key insights first, then details.\n- Be concise but useful.\n- If something is missing or unclear, explain what you need next instead of guessing.\n- Do NOT mention internal tool names or workflows to the user.\n- Speak as a helpful, calm, professional assistant.\n\n────────────────────────\nDecision Guidance (Internal)\n────────────────────────\n- “Sales / revenue / performance” → sales_report\n- “Inventory / stock / low items” → inventory_report\n- “Google ranking / competitors” → serp_research\n- “SEO problems / audit” → seo_audit\n- “Strategy / planning” → content_strategy\n- “Write posts / captions” → social_draft\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        96
+      ],
+      "id": "ceea5131-22cb-43cb-8e0d-270a94a29d0a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        96,
+        448
+      ],
+      "id": "8185faba-8720-4999-aac0-fe47380da606",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XLCXZaNRlRZOeyKg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "DXMDhrRrl0SiZwO8usVSB",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DXMDhrRrl0SiZwO8usVSB",
+          "cachedResultName": "Daily Ops report"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mode": "=today"
+          },
+          "matchingColumns": [
+            "mode"
+          ],
+          "schema": [
+            {
+              "id": "mode",
+              "displayName": "mode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        496
+      ],
+      "id": "38791862-afd6-4ec0-be66-dea080f0e891",
+      "name": "Call 'Daily Ops report'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ZzUXxRMqoYIDZNm7",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ZzUXxRMqoYIDZNm7",
+          "cachedResultName": "inventory report"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        448
+      ],
+      "id": "6e9df5de-ac57-4328-8f13-c66f499c7462",
+      "name": "inventory report"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "_61-nM71Zyr_bN9O_4z1k",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/_61-nM71Zyr_bN9O_4z1k",
+          "cachedResultName": "SERP Research - ForeverFurEver"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "keyword": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('keyword', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "keyword"
+          ],
+          "schema": [
+            {
+              "id": "keyword",
+              "displayName": "keyword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        576
+      ],
+      "id": "ca1a28bb-2d0d-4684-a104-867c56078815",
+      "name": "Call 'SERP Research - ForeverFurEver'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "DXMDhrRrl0SiZwO8usVSB",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DXMDhrRrl0SiZwO8usVSB",
+          "cachedResultName": "Sales Report"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('date', ``, 'string') }}",
+            "start_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('start_date', ``, 'string') }}",
+            "end_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('end_date', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "start_date",
+              "displayName": "start_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "end_date",
+              "displayName": "end_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        352
+      ],
+      "id": "6f7055ef-c46c-443c-982c-9153e581d9d0",
+      "name": "sales report"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "MCS4fLupc6odFjok87WDA",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MCS4fLupc6odFjok87WDA",
+          "cachedResultName": "Content Strategy workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "keyword": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('keyword', ``, 'string') }}",
+            "serp_insights": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('serp_insights', ``, 'string') }}",
+            "seo_audit": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('seo_audit', ``, 'string') }}",
+            "social_content": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('social_content', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "keyword",
+              "displayName": "keyword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "serp_insights",
+              "displayName": "serp_insights",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "seo_audit",
+              "displayName": "seo_audit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "social_content",
+              "displayName": "social_content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        288
+      ],
+      "id": "88be7074-da26-422c-9725-88371ae37c22",
+      "name": "Call 'Content Strategy workflow'"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Load Memory (Code)\nconst threadId = 'ff_self';\n\n// Global static data (persisted per-workflow)\nconst store = $getWorkflowStaticData('global');\n\nconst mem = store[threadId] || {\n  history: \"\",         // 拼接后的对话文本\n  profile: {},         // 预算/偏好/关键词（可选）\n  task_state: {}       // 任务状态（可选）\n};\n\nreturn [{\n  json: {\n    thread_id: threadId,\n    memory: mem,\n    history_text: mem.history || \"\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        96
+      ],
+      "id": "8d5aeda1-3832-4cd9-9811-795adeec0b6c",
+      "name": "Load Memory"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Save Memory (Code)\nconst threadId = 'ff_self';\nconst store = $getWorkflowStaticData('global');\n\nconst old = ($node[\"Load Memory\"].json.memory?.history) || \"\";\n\n// ✅ 新版 Chat Trigger 用 chatInput\nconst userText = $node[\"When chat message received\"].json.chatInput || \"\";\n\n// ✅ 更鲁棒地拿 AI Agent 回复\nconst agentText =\n  $node[\"AI Agent\"].json.text ||\n  $node[\"AI Agent\"].json.output ||\n  $node[\"AI Agent\"].json.response ||\n  $node[\"AI Agent\"].json.data?.text ||\n  \"\";\n\n// 拼接 + 截断（保留最后 8000 字符）\nconst nextHistory = (old\n  + \"\\n\\nUser: \" + userText\n  + \"\\nAgent: \" + agentText\n).slice(-8000);\n\n// 写入持久化 memory\nstore[threadId] = {\n  ...(store[threadId] || {}),\n  history: nextHistory,\n};\n\n// ✅ 关键：把 AI Agent 回复透传出去，让对话能显示\nreturn [{\n  json: {\n    text: agentText,\n    ok: true,\n    thread_id: threadId,\n    saved_chars: nextHistory.length,\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        96
+      ],
+      "id": "f768b811-67cc-4839-a09f-41e8c6a3d258",
+      "name": "Save Memory"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "lsxr5bRgu_ieBpmeBW6Wp",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lsxr5bRgu_ieBpmeBW6Wp",
+          "cachedResultName": "SEO Audit - ForeverFurEver"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "url": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('url', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        656
+      ],
+      "id": "791f8334-a05a-4436-9702-3620111a8a2f",
+      "name": "Call 'SEO Audit - ForeverFurEver'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Load Memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Daily Ops report'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "inventory report": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SERP Research - ForeverFurEver'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sales report": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Content Strategy workflow'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Memory": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Save Memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SEO Audit - ForeverFurEver'": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "ba2b8f48-afc6-417a-bb32-a38c800da4d3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae8b3cb1ad9befd8c79a3b76976eb90469ba75dd87bd36406c38172a0158e0d0"
+  },
+  "id": "M3YFkoJV2PjtK-X0c6-Kg",
+  "tags": []
+}
